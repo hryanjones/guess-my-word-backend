@@ -68,6 +68,7 @@ function recoverInMemoryDatabaseFromFiles() {
 
 function asyncContinueRecovery(fileNames) {
     if (!fileNames.length) {
+        InMemoryDatabase.markRecoveryComplete();
         InMemoryDatabase.getLeadersArray('ALL', 'hard'); // cache the leaderboard
         InMemoryDatabase.getLeadersArray('ALL', 'normal'); // cache the leaderboard
         return;

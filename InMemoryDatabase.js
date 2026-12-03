@@ -36,6 +36,11 @@ const THAT_GUY_NAME = 'THAT GUY 🤦‍♀️';
 const ALL_TIME_LEADERS_BY_LIST = {};
 const allTimeCacheFullyInitialized = { normal: false, hard: false };
 
+// Backups are recovered newest-first after the server starts listening. The all-time
+// cache must not be built until then: once built, appendLeaderStatistics drops any
+// play older than a leader's most recent one, so older plays recovered later are lost.
+let isRecoveryComplete = false;
+
 const LIMIT_FOR_FIRST_DAY_HIDING = 3;
 const LIMIT_FOR_ALL_TIME_HIDING = 7;
 const FIRST_DAY_TIME_IN_MS = 12 /* hours */ * 60 /* min/hour */ * 60 /* sec/min */ * 1000; /* ms */
@@ -43,8 +48,13 @@ const FIRST_DAY_TIME_IN_MS = 12 /* hours */ * 60 /* min/hour */ * 60 /* sec/min 
 const InMemoryDatabase = {
     addLeader,
     getLeadersArray,
+    markRecoveryComplete,
     dumpDBToCSV,
 };
+
+function markRecoveryComplete() {
+    isRecoveryComplete = true;
+}
 
 function addLeader({
     date,
@@ -119,8 +129,6 @@ function getLeadersArray(date, list, name, key) {
         leaders = sanitizeLeaders(leaders, includeGuesses);
     }
 
-    ALL_TIME_LEADERS_BY_LIST[list] = allTimeLeaders; // cache all time leaders
-
     addLeaderAwards(leaders, type, allTimeLeaders, name);
     return Object.values(leaders);
 }
@@ -174,6 +182,8 @@ function convertLeader(leaderData, includeGuesses) {
 }
 
 function getAllTimeLeaderboard(list) {
+    if (!isRecoveryComplete) return {};
+
     if (ALL_TIME_LEADERS_BY_LIST[list]) {
         return ALL_TIME_LEADERS_BY_LIST[list];
     }
