@@ -219,6 +219,7 @@ function getDOY(date) {
 
 module.exports = {
     getInvalidReason,
+    acceptableLists,
     NO_RESPONSE_INVALID_REASONS,
     hasBadWord,
 };

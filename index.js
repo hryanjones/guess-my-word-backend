@@ -5,7 +5,7 @@ const bodyParser = require('body-parser');
 const fs = require('fs');
 
 const { isProd } = require('./Utilities');
-const { NO_RESPONSE_INVALID_REASONS } = require('./getInvalidReason');
+const { NO_RESPONSE_INVALID_REASONS, acceptableLists } = require('./getInvalidReason');
 const InMemoryDatabase = require('./InMemoryDatabase');
 const FileBackups = require('./FileBackups');
 
@@ -56,6 +56,10 @@ app.get('/', (req, res) => res.status(201).send());
 app.get('/leaderboard/:timezonelessDate/wordlist/:wordlist', (req, res) => {
     const { name, key } = req.query; // required for making a request that contains user guesses
     const { timezonelessDate: date, wordlist } = req.params;
+    // An unknown list would otherwise get its own all-time cache entry, so memory grows per made-up name.
+    if (!acceptableLists.includes(wordlist)) {
+        return res.status(404).send({ invalidReason: "wordlist isn't one of known lists" });
+    }
     res.send(
         InMemoryDatabase.getLeadersArray(date, wordlist, name, key)
     );
